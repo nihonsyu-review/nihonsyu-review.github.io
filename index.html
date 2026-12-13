@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sake Log - 日本酒味わいノート & シェア</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Serif JP', serif;
+            background-color: #f8fafc;
+        }
+        .star-rating i {
+            cursor: pointer;
+            transition: color 0.2s ease-in-out, transform 0.1s;
+        }
+        .star-rating i:hover {
+            transform: scale(1.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header / Navigation -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-amber-600 flex items-center justify-center text-xl font-bold shadow-lg">
+                    🍶
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">Sake Log</h1>
+                    <p class="text-xs text-slate-400">日本酒味わいメモ＆シェア</p>
+                </div>
+            </div>
+            
+            <!-- Auth Status & Controls -->
+            <div class="flex items-center space-x-3 text-sm">
+                <div id="authStatus" class="hidden sm:flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="userIdDisplay" class="text-xs text-slate-300 font-mono">ログイン中...</span>
+                </div>
+                <button id="copyUserBtn" title="自分のIDをコピー" class="hidden sm:inline-flex items-center bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                    <i class="fa-regular fa-copy"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto px-4 py-6 flex-grow w-full">
+
+        <!-- Banner / Notification Toast -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl flex items-center space-x-3 border border-slate-700 transition-all transform duration-300">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+            <span id="toastMessage" class="text-sm">メッセージ</span>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-slate-200 mb-6 bg-white rounded-t-xl px-2 shadow-sm">
+            <button id="tabAll" class="tab-btn active border-b-2 border-amber-600 text-amber-700 font-semibold px-6 py-3 flex items-center space-x-2 focus:outline-none">
+                <i class="fa-solid fa-globe"></i>
+                <span>みんなの記録（シェア）</span>
+            </button>
+            <button id="tabMy" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold px-6 py-3 flex items-center space-x-2 focus:outline-none">
+                <i class="fa-solid fa-user"></i>
+                <span>自分のメモ</span>
+            </button>
+            <button id="tabFavorites" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold px-6 py-3 flex items-center space-x-2 focus:outline-none">
+                <i class="fa-solid fa-star text-amber-500"></i>
+                <span>お気に入り★</span>
+            </button>
+            <div class="ml-auto flex items-center py-2">
+                <button id="openAddModalBtn" class="bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-md transition flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">新しい日本酒を記録</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <div class="relative w-full sm:w-80">
+                <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="searchInput" placeholder="銘柄名やメモで検索..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+            </div>
+            <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                <label class="text-xs text-slate-500 font-medium whitespace-nowrap">並び替え:</label>
+                <select id="sortSelect" class="bg-slate-50 border border-slate-200 text-sm rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="newest">新しい順</option>
+                    <option value="favorite">お気に入り優先</option>
+                    <option value="name">銘柄名順</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Sake Cards Grid -->
+        <div id="sakeGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Loading State -->
+            <div class="col-span-full py-12 text-center text-slate-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-3 text-amber-600"></i>
+                <p>データを読み込んでいます...</p>
+            </div>
+        </div>
+
+        <!-- Empty State (Hidden by default) -->
+        <div id="emptyState" class="hidden col-span-full py-16 text-center bg-white rounded-xl border border-dashed border-slate-300">
+            <div class="w-16 h-16 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                🍶
+            </div>
+            <h3 class="text-lg font-semibold text-slate-700 mb-1">記録が見つかりません</h3>
+            <p class="text-slate-500 text-sm mb-4">まだ日本酒が登録されていないか、検索条件に一致しません。</p>
+            <button id="emptyAddBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-sm px-4 py-2 rounded-lg shadow transition">
+                最初の日本酒を登録する
+            </button>
+        </div>
+    </main>
+
+    <!-- Modal: Add / Edit Sake Record -->
+    <div id="sakeModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden transform transition-all my-8">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-lg font-bold flex items-center space-x-2">
+                    <span>🍶 日本酒の記録を追加</span>
+                </h3>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-white transition text-xl leading-none">&times;</button>
+            </div>
+
+            <form id="sakeForm" class="p-6 space-y-5">
+                <input type="hidden" id="editDocId" value="">
+
+                <!-- 1. Name & Brand -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">銘柄名・名前 <span class="text-red-500">*</span></label>
+                    <input type="text" id="sakeName" required placeholder="例: 獺祭 磨き三割九分" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+
+                <!-- 2. Brewery, Region & Type -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">酒蔵名（蔵元）</label>
+                        <input type="text" id="sakeBrewery" placeholder="例: 旭酒造" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">地域（都道府県）</label>
+                        <select id="sakeRegion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                            <option value="">都道府県を選択</option>
+                            <option value="北海道">北海道</option>
+                            <option value="青森県">青森県</option>
+                            <option value="岩手県">岩手県</option>
+                            <option value="宮城県">宮城県</option>
+                            <option value="秋田県">秋田県</option>
+                            <option value="山形県">山形県</option>
+                            <option value="福島県">福島県</option>
+                            <option value="茨城県">茨城県</option>
+                            <option value="栃木県">栃木県</option>
+                            <option value="群馬県">群馬県</option>
+                            <option value="埼玉県">埼玉県</option>
+                            <option value="千葉県">千葉県</option>
+                            <option value="東京都">東京都</option>
+                            <option value="神奈川県">神奈川県</option>
+                            <option value="新潟県">新潟県</option>
+                            <option value="富山県">富山県</option>
+                            <option value="石川県">石川県</option>
+                            <option value="福井県">福井県</option>
+                            <option value="山梨県">山梨県</option>
+                            <option value="長野県">長野県</option>
+                            <option value="岐阜県">岐阜県</option>
+                            <option value="静岡県">静岡県</option>
+                            <option value="愛知県">愛知県</option>
+                            <option value="三重県">三重県</option>
+                            <option value="滋賀県">滋賀県</option>
+                            <option value="京都府">京都府</option>
+                            <option value="大阪府">大阪府</option>
+                            <option value="兵庫県">兵庫県</option>
+                            <option value="奈良県">奈良県</option>
+                            <option value="和歌山県">和歌山県</option>
+                            <option value="鳥取県">鳥取県</option>
+                            <option value="島根県">島根県</option>
+                            <option value="岡山県">岡山県</option>
+                            <option value="広島県">広島県</option>
+                            <option value="山口県">山口県</option>
+                            <option value="徳島県">徳島県</option>
+                            <option value="香川県">香川県</option>
+                            <option value="愛媛県">愛媛県</option>
+                            <option value="高知県">高知県</option>
+                            <option value="福岡県">福岡県</option>
+                            <option value="佐賀県">佐賀県</option>
+                            <option value="長崎県">長崎県</option>
+                            <option value="熊本県">熊本県</option>
+                            <option value="大分県">大分県</option>
+                            <option value="宮崎県">宮崎県</option>
+                            <option value="鹿児島県">鹿児島県</option>
+                            <option value="沖縄県">沖縄県</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">特定名称</label>
+                        <select id="sakeType" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                            <option value="">特定名称を選択</option>
+                            <option value="純米大吟醸">純米大吟醸</option>
+                            <option value="純米吟醸">純米吟醸</option>
+                            <option value="特別純米酒">特別純米酒</option>
+                            <option value="純米酒">純米酒</option>
+                            <option value="大吟醸">大吟醸</option>
+                            <option value="吟醸">吟醸</option>
+                            <option value="特別本醸造">特別本醸造</option>
+                            <option value="本醸造">本醸造</option>
+                            <option value="普通酒">普通酒</option>
+                            <option value="その他">その他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">その他（製法・仕様など）</label>
+                        <input type="text" id="sakeFeatures" placeholder="例: 無濾過生原酒、おりがらみ、山廃" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 3. Label Photo Upload -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">ラベルの写真</label>
+                    <div class="flex items-center space-x-4">
+                        <div id="imagePreviewContainer" class="w-20 h-20 bg-slate-100 border border-slate-200 rounded-lg overflow-hidden flex items-center justify-center text-slate-400 relative group">
+                            <i id="previewPlaceholderIcon" class="fa-solid fa-image text-2xl"></i>
+                            <img id="imagePreview" class="w-full h-full object-cover hidden" alt="Label Preview">
+                        </div>
+                        <div class="flex-grow">
+                            <input type="file" id="labelImageInput" accept="image/*" class="hidden">
+                            <button type="button" onclick="document.getElementById('labelImageInput').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-300 font-medium transition">
+                                <i class="fa-solid fa-upload mr-1"></i> 画像を選択
+                            </button>
+                            <p class="text-xs text-slate-400 mt-1">※自動で最適サイズに圧縮されます</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Favorite Toggle -->
+                <div class="flex items-center justify-between bg-amber-50 p-3 rounded-lg border border-amber-200">
+                    <span class="text-sm font-semibold text-amber-900">お気に入りに登録</span>
+                    <button type="button" id="modalFavBtn" class="text-2xl text-slate-300 transition hover:scale-110 focus:outline-none">
+                        <i class="fa-solid fa-star"></i>
+                    </button>
+                </div>
+
+                <!-- 5. Flavor Profiles (5 Characteristics - 5 Ratings) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">味の特徴評価 (5段階)</label>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                        
+                        <!-- 1. 甘辛度 (Sweet / Dry) -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-700 w-24">甘辛度 <span class="text-slate-400 font-normal">(甘〜辛)</span></span>
+                            <div class="star-rating text-amber-400 text-lg flex space-x-1" data-flavor="sweetness">
+                                <i class="fa-regular fa-star" data-val="1"></i>
+                                <i class="fa-regular fa-star" data-val="2"></i>
+                                <i class="fa-regular fa-star" data-val="3"></i>
+                                <i class="fa-regular fa-star" data-val="4"></i>
+                                <i class="fa-regular fa-star" data-val="5"></i>
+                            </div>
+                        </div>
+
+                        <!-- 2. 酸味 (Acidity) -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-700 w-24">酸味 <span class="text-slate-400 font-normal">(スッキリ)</span></span>
+                            <div class="star-rating text-amber-400 text-lg flex space-x-1" data-flavor="acidity">
+                                <i class="fa-regular fa-star" data-val="1"></i>
+                                <i class="fa-regular fa-star" data-val="2"></i>
+                                <i class="fa-regular fa-star" data-val="3"></i>
+                                <i class="fa-regular fa-star" data-val="4"></i>
+                                <i class="fa-regular fa-star" data-val="5"></i>
+                            </div>
+                        </div>
+
+                        <!-- 3. 旨味・コク (Umami / Body) -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-700 w-24">旨味・コク <span class="text-slate-400 font-normal">(深み)</span></span>
+                            <div class="star-rating text-amber-400 text-lg flex space-x-1" data-flavor="umami">
+                                <i class="fa-regular fa-star" data-val="1"></i>
+                                <i class="fa-regular fa-star" data-val="2"></i>
+                                <i class="fa-regular fa-star" data-val="3"></i>
+                                <i class="fa-regular fa-star" data-val="4"></i>
+                                <i class="fa-regular fa-star" data-val="5"></i>
+                            </div>
+                        </div>
+
+                        <!-- 4. 華やかさ・香気 (Aroma) -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-700 w-24">香りの華やかさ</span>
+                            <div class="star-rating text-amber-400 text-lg flex space-x-1" data-flavor="aroma">
+                                <i class="fa-regular fa-star" data-val="1"></i>
+                                <i class="fa-regular fa-star" data-val="2"></i>
+                                <i class="fa-regular fa-star" data-val="3"></i>
+                                <i class="fa-regular fa-star" data-val="4"></i>
+                                <i class="fa-regular fa-star" data-val="5"></i>
+                            </div>
+                        </div>
+
+                        <!-- 5. 余韻・切れ (Finish) -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-700 w-24">キレ・余韻</span>
+                            <div class="star-rating text-amber-400 text-lg flex space-x-1" data-flavor="finish">
+                                <i class="fa-regular fa-star" data-val="1"></i>
+                                <i class="fa-regular fa-star" data-val="2"></i>
+                                <i class="fa-regular fa-star" data-val="3"></i>
+                                <i class="fa-regular fa-star" data-val="4"></i>
+                                <i class="fa-regular fa-star" data-val="5"></i>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 6. Free Notes -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">感想・メモ</label>
+                    <textarea id="sakeNotes" rows="3" placeholder="ペアリングした料理、味わいの感想など自由に入力..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex justify-end space-x-3 pt-2 border-t border-slate-100">
+                    <button type="button" id="cancelModalBtn" class="px-4 py-2 border border-slate-300 text-slate-600 rounded-lg text-sm hover:bg-slate-100 transition font-medium">キャンセル</button>
+                    <button type="submit" id="saveSakeBtn" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium shadow-md transition flex items-center space-x-1">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i>
+                        <span>保存してシェア</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: View Details & Share -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all my-8">
+            <div class="relative bg-slate-900 h-56 flex items-center justify-center overflow-hidden">
+                <img id="detailImage" src="" class="w-full h-full object-cover opacity-80" alt="Label">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                <button id="closeDetailBtn" class="absolute top-3 right-3 bg-slate-900/70 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-900 transition">
+                    &times;
+                </button>
+                <div id="detailFavBadge" class="absolute top-3 left-3 bg-amber-500/90 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1">
+                    <i class="fa-solid fa-star"></i>
+                    <span>お気に入り</span>
+                </div>
+                <div class="absolute bottom-4 left-4 right-4 text-white">
+                    <div class="flex items-center space-x-2 mb-1 flex-wrap gap-y-1">
+                        <span id="detailType" class="text-xs bg-amber-700/80 px-2 py-0.5 rounded font-mono uppercase tracking-wide">種類</span>
+                        <span id="detailFeatures" class="text-xs bg-slate-700/80 px-2 py-0.5 rounded font-mono hidden">特徴</span>
+                    </div>
+                    <h2 id="detailName" class="text-2xl font-bold leading-tight">日本酒名</h2>
+                    <p id="detailBrewery" class="text-xs text-slate-300 mt-1"><i class="fa-solid fa-location-dot mr-1 text-amber-500"></i>蔵元・地域</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Flavor Chart / Progress Bars -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">味わいバランス</h4>
+                    <div class="space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-100" id="detailFlavors">
+                        <!-- Dynamic Flavor Bars -->
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">テイスティングメモ</h4>
+                    <p id="detailNotes" class="text-sm text-slate-700 bg-amber-50/50 border border-amber-100 p-3 rounded-lg leading-relaxed italic">メモなし</p>
+                </div>
+
+                <!-- Shared User Info -->
+                <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-100">
+                    <span id="detailUser"><i class="fa-regular fa-user mr-1"></i> 投稿者: -</span>
+                    <span id="detailDate"><i class="fa-regular fa-clock mr-1"></i> -</span>
+                </div>
+
+                <!-- Share Link Button -->
+                <div class="pt-2">
+                    <button id="shareLinkBtn" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl border border-slate-200 text-sm flex items-center justify-center space-x-2 transition">
+                        <i class="fa-solid fa-share-nodes text-amber-600"></i>
+                        <span>この日本酒のメモを共有・コピー</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            addDoc, 
+            updateDoc, 
+            deleteDoc, 
+            onSnapshot, 
+            serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase & App Configuration
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sake-log-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "demo-api-key",
+            authDomain: "demo-app.firebaseapp.com",
+            projectId: "demo-app",
+            storageBucket: "demo-app.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Public collection path rule compliance
+        const SAKE_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'sakes'];
+
+        // State Variables
+        let currentUser = null;
+        let sakeRecords = [];
+        let activeTab = 'all'; // 'all', 'my', 'favorites'
+        let currentRatings = {
+            sweetness: 3,
+            acidity: 3,
+            umami: 3,
+            aroma: 3,
+            finish: 3
+        };
+        let isModalFavorite = false;
+        let labelBase64 = null;
+        let activeDetailRecord = null;
+
+        // Flavor Metadata
+        const flavorLabels = {
+            sweetness: { title: '甘辛度', desc: '1:極甘口 〜 5:極辛口' },
+            acidity: { title: '酸味', desc: '1:穏やか 〜 5:爽快' },
+            umami: { title: '旨味・コク', desc: '1:淡麗 〜 5:濃醇' },
+            aroma: { title: '香りの華やかさ', desc: '1:穏やか 〜 5:芳醇' },
+            finish: { title: 'キレ・余韻', desc: '1:すっきり 〜 5:長い余韻' }
+        };
+
+        // Fallback Default Image (Sake bottle illustration)
+        const DEFAULT_IMAGE = "https://placehold.co/400x400/1e293b/f59e0b?text=🍶+Sake+Label";
+
+        // UI Toast Helper
+        function showToast(msg, icon = 'fa-circle-check', isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            
+            toastMessage.textContent = msg;
+            toastIcon.className = `fa-solid ${icon} ${isError ? 'text-red-400' : 'text-emerald-400'} text-lg`;
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- AUTHENTICATION INIT ---
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth Exception:", err);
+                showToast("認証に失敗しました", "fa-triangle-exclamation", true);
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userIdDisplay').textContent = `ID: ${user.uid.substring(0, 8)}...`;
+                document.getElementById('copyUserBtn').onclick = () => {
+                    copyToClipboard(user.uid);
+                    showToast("ユーザーIDをコピーしました");
+                };
+                // Listen to Firestore updates after auth initialized
+                subscribeSakeData();
+            }
+        });
+
+        // --- FIRESTORE SUBSCRIPTION ---
+        function subscribeSakeData() {
+            if (!currentUser) return;
+
+            const colRef = collection(db, ...SAKE_COLLECTION_PATH);
+            
+            // Simple query rule compliance (No complex orderBy/where)
+            onSnapshot(colRef, (snapshot) => {
+                sakeRecords = [];
+                snapshot.forEach((docSnap) => {
+                    sakeRecords.push({
+                        id: docSnap.id,
+                        ...docSnap.data()
+                    });
+                });
+                renderSakeCards();
+            }, (error) => {
+                console.error("Firestore Listen Error:", error);
+                showToast("データの読み込みエラー", "fa-triangle-exclamation", true);
+            });
+        }
+
+        // --- UI RENDER FUNCTIONS ---
+        function renderSakeCards() {
+            const grid = document.getElementById('sakeGrid');
+            const emptyState = document.getElementById('emptyState');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
+            const sortVal = document.getElementById('sortSelect').value;
+
+            // Filter logic
+            let filtered = sakeRecords.filter(item => {
+                // Tab Filters
+                if (activeTab === 'my' && item.userId !== currentUser?.uid) return false;
+                if (activeTab === 'favorites' && (!item.favorites || !item.favorites.includes(currentUser?.uid))) return false;
+
+                // Search Filter
+                if (searchVal) {
+                    const nameMatch = item.name && item.name.toLowerCase().includes(searchVal);
+                    const breweryMatch = item.brewery && item.brewery.toLowerCase().includes(searchVal);
+                    const regionMatch = item.region && item.region.toLowerCase().includes(searchVal);
+                    const notesMatch = item.notes && item.notes.toLowerCase().includes(searchVal);
+                    const typeMatch = item.type && item.type.toLowerCase().includes(searchVal);
+                    const featuresMatch = item.features && item.features.toLowerCase().includes(searchVal);
+                    return nameMatch || breweryMatch || regionMatch || notesMatch || typeMatch || featuresMatch;
+                }
+                return true;
+            });
+
+            // Sorting logic
+            filtered.sort((a, b) => {
+                if (sortVal === 'newest') {
+                    const tA = a.createdAt?.seconds || 0;
+                    const tB = b.createdAt?.seconds || 0;
+                    return tB - tA;
+                } else if (sortVal === 'favorite') {
+                    const favA = (a.favorites && a.favorites.includes(currentUser?.uid)) ? 1 : 0;
+                    const favB = (b.favorites && b.favorites.includes(currentUser?.uid)) ? 1 : 0;
+                    return favB - favA;
+                } else if (sortVal === 'name') {
+                    return (a.name || '').localeCompare(b.name || '');
+                }
+                return 0;
+            });
+
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(item => {
+                const isFav = item.favorites && item.favorites.includes(currentUser?.uid);
+                const isOwner = item.userId === currentUser?.uid;
+                
+                const card = document.createElement('div');
+                // Formatted location string for display
+                const locationStr = [item.brewery, item.region].filter(Boolean).join('（') + (item.region && item.brewery ? '）' : '');
+
+                card.innerHTML = `
+                    <div class="relative h-48 bg-slate-900 overflow-hidden">
+                        <img src="${item.imageUrl || DEFAULT_IMAGE}" 
+                             alt="${escapeHtml(item.name)}" 
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300 opacity-90"
+                             onerror="this.src='${DEFAULT_IMAGE}'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+                        
+                        <!-- Favorite Button -->
+                        <button class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-900/60 backdrop-blur-md flex items-center justify-center text-lg ${isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'} transition" data-id="${item.id}">
+                            <i class="fa-solid fa-star"></i>
+                        </button>
+
+                        <!-- Type & Feature Badges -->
+                        <div class="absolute top-3 left-3 flex flex-col gap-1 items-start">
+                            ${item.type ? `<span class="bg-amber-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded tracking-wider uppercase">${escapeHtml(item.type)}</span>` : ''}
+                            ${item.features ? `<span class="bg-slate-800/90 text-amber-300 text-[10px] font-semibold px-2 py-0.5 rounded tracking-wider">${escapeHtml(item.features)}</span>` : ''}
+                        </div>
+
+                        <div class="absolute bottom-3 left-3 right-3 text-white">
+                            <h3 class="font-bold text-lg leading-tight line-clamp-1">${escapeHtml(item.name)}</h3>
+                            <p class="text-xs text-slate-300 mt-0.5 line-clamp-1"><i class="fa-solid fa-location-dot mr-1 text-amber-500"></i>${escapeHtml(locationStr || '蔵元・地域不明')}</p>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-4 flex-grow flex flex-col justify-between space-y-3">
+                        <!-- Flavor Score Summary -->
+                        <div class="grid grid-cols-5 gap-1 text-center bg-slate-50 p-2 rounded-xl border border-slate-100">
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">甘辛</div>
+                                <div class="text-xs font-bold text-slate-700">${flavors.sweetness || 3}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">酸味</div>
+                                <div class="text-xs font-bold text-slate-700">${flavors.acidity || 3}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">旨味</div>
+                                <div class="text-xs font-bold text-slate-700">${flavors.umami || 3}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">華やか</div>
+                                <div class="text-xs font-bold text-slate-700">${flavors.aroma || 3}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">キレ</div>
+                                <div class="text-xs font-bold text-slate-700">${flavors.finish || 3}</div>
+                            </div>
+                        </div>
+
+                        <!-- Notes snippet -->
+                        ${item.notes ? `<p class="text-xs text-slate-600 line-clamp-2 italic bg-amber-50/40 p-2 rounded border border-amber-100/50">"${escapeHtml(item.notes)}"</p>` : ''}
+
+                        <!-- Footer / Owner Actions -->
+                        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-100 mt-auto">
+                            <span class="truncate max-w-[120px]"><i class="fa-regular fa-user mr-1"></i>${isOwner ? 'あなた' : (item.userId ? item.userId.substring(0,6) : '匿名')}</span>
+                            
+                            <div class="flex items-center space-x-2">
+                                ${isOwner ? `
+                                    <button class="edit-btn hover:text-amber-600 p-1" data-id="${item.id}" title="編集">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <button class="delete-btn hover:text-red-600 p-1" data-id="${item.id}" title="削除">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Event listener for opening detail modal
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.fav-btn') || e.target.closest('.edit-btn') || e.target.closest('.delete-btn')) {
+                        return; // Prevent modal if clicking action buttons
+                    }
+                    openDetailModal(item);
+                });
+
+                // Favorite toggle listener
+                card.querySelector('.fav-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavorite(item.id, item.favorites || []);
+                });
+
+                // Edit button listener
+                const editBtn = card.querySelector('.edit-btn');
+                if (editBtn) {
+                    editBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openEditModal(item);
+                    });
+                }
+
+                // Delete button listener
+                const deleteBtn = card.querySelector('.delete-btn');
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteRecord(item.id);
+                    });
+                }
+
+                grid.appendChild(card);
+            });
+        }
+
+        // --- STAR RATING INTERACTION LOGIC ---
+        function setupStarRatingEvents() {
+            document.querySelectorAll('.star-rating').forEach(ratingGroup => {
+                const key = ratingGroup.dataset.flavor;
+                const stars = ratingGroup.querySelectorAll('i');
+
+                stars.forEach(star => {
+                    star.addEventListener('click', () => {
+                        const val = parseInt(star.dataset.val);
+                        currentRatings[key] = val;
+                        updateStarVisuals(ratingGroup, val);
+                    });
+                });
+            });
+        }
+
+        function updateStarVisuals(container, rating) {
+            const stars = container.querySelectorAll('i');
+            stars.forEach(star => {
+                const val = parseInt(star.dataset.val);
+                if (val <= rating) {
+                    star.className = 'fa-solid fa-star text-amber-500';
+                } else {
+                    star.className = 'fa-regular fa-star text-slate-300';
+                }
+            });
+        }
+
+        function resetModalForm() {
+            document.getElementById('editDocId').value = '';
+            document.getElementById('sakeName').value = '';
+            document.getElementById('sakeBrewery').value = '';
+            document.getElementById('sakeRegion').value = '';
+            document.getElementById('sakeType').value = '';
+            document.getElementById('sakeFeatures').value = '';
+            document.getElementById('sakeNotes').value = '';
+            
+            // Reset ratings to default 3
+            currentRatings = { sweetness: 3, acidity: 3, umami: 3, aroma: 3, finish: 3 };
+            document.querySelectorAll('.star-rating').forEach(group => {
+                updateStarVisuals(group, 3);
+            });
+
+            // Reset Favorite
+            isModalFavorite = false;
+            updateModalFavVisual();
+
+            // Reset Image Preview
+            labelBase64 = null;
+            document.getElementById('imagePreview').src = '';
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.getElementById('previewPlaceholderIcon').classList.remove('hidden');
+            document.getElementById('labelImageInput').value = '';
+
+            document.getElementById('modalTitle').innerHTML = '<span>🍶 日本酒の記録を追加</span>';
+        }
+
+        function updateModalFavVisual() {
+            const btn = document.getElementById('modalFavBtn');
+            if (isModalFavorite) {
+                btn.className = 'text-2xl text-amber-500 transition hover:scale-110 focus:outline-none';
+            } else {
+                btn.className = 'text-2xl text-slate-300 transition hover:scale-110 focus:outline-none';
+            }
+        }
+
+        // Image Base64 Resizer (Client-side optimization)
+        document.getElementById('labelImageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 600;
+                    const MAX_HEIGHT = 600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    labelBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = labelBase64;
+                    preview.classList.remove('hidden');
+                    document.getElementById('previewPlaceholderIcon').classList.add('hidden');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- CRUD OPERATIONS ---
+        async function saveSakeRecord(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("ログイン情報がありません", "fa-triangle-exclamation", true);
+                return;
+            }
+
+            const docId = document.getElementById('editDocId').value;
+            const name = document.getElementById('sakeName').value.trim();
+            const brewery = document.getElementById('sakeBrewery').value.trim();
+            const region = document.getElementById('sakeRegion').value;
+            const type = document.getElementById('sakeType').value;
+            const features = document.getElementById('sakeFeatures').value.trim();
+            const notes = document.getElementById('sakeNotes').value.trim();
+
+            if (!name) {
+                showToast("銘柄名を入力してください", "fa-triangle-exclamation", true);
+                return;
+            }
+
+            // Favorites array construction
+            let favorites = [];
+            if (docId) {
+                const existing = sakeRecords.find(r => r.id === docId);
+                favorites = existing ? (existing.favorites || []) : [];
+            }
+            if (isModalFavorite) {
+                if (!favorites.includes(currentUser.uid)) favorites.push(currentUser.uid);
+            } else {
+                favorites = favorites.filter(id => id !== currentUser.uid);
+            }
+
+            const payload = {
+                name,
+                brewery,
+                region,
+                type,
+                features,
+                notes,
+                flavors: { ...currentRatings },
+                imageUrl: labelBase64 || DEFAULT_IMAGE,
+                userId: currentUser.uid,
+                favorites,
+                updatedAt: serverTimestamp()
+            };
+
+            try {
+                if (docId) {
+                    const docRef = doc(db, ...SAKE_COLLECTION_PATH, docId);
+                    await updateDoc(docRef, payload);
+                    showToast("記録を更新しました！");
+                } else {
+                    payload.createdAt = serverTimestamp();
+                    const colRef = collection(db, ...SAKE_COLLECTION_PATH);
+                    await addDoc(colRef, payload);
+                    showToast("新しい日本酒を記録しました！");
+                }
+
+                closeModal();
+            } catch (err) {
+                console.error("Save Error:", err);
+                showToast("保存中にエラーが発生しました", "fa-triangle-exclamation", true);
+            }
+        }
+
+        async function toggleFavorite(docId, existingFavs = []) {
+            if (!currentUser) return;
+
+            let updatedFavs = [...existingFavs];
+            const hasFav = updatedFavs.includes(currentUser.uid);
+
+            if (hasFav) {
+                updatedFavs = updatedFavs.filter(id => id !== currentUser.uid);
+            } else {
+                updatedFavs.push(currentUser.uid);
+            }
+
+            try {
+                const docRef = doc(db, ...SAKE_COLLECTION_PATH, docId);
+                await updateDoc(docRef, { favorites: updatedFavs });
+                showToast(hasFav ? "お気に入りを解除しました" : "お気に入りに追加しました！");
+            } catch (err) {
+                console.error("Fav Toggle Error:", err);
+                showToast("お気に入り更新失敗", "fa-triangle-exclamation", true);
+            }
+        }
+
+        async function deleteRecord(docId) {
+            if (!confirm("本当にこの日本酒の記録を削除しますか？")) return;
+
+            try {
+                const docRef = doc(db, ...SAKE_COLLECTION_PATH, docId);
+                await deleteDoc(docRef);
+                showToast("記録を削除しました");
+            } catch (err) {
+                console.error("Delete Error:", err);
+                showToast("削除処理に失敗しました", "fa-triangle-exclamation", true);
+            }
+        }
+
+        // --- MODAL HANDLERS ---
+        function openAddModal() {
+            resetModalForm();
+            document.getElementById('sakeModal').classList.remove('hidden');
+        }
+
+        function openEditModal(item) {
+            resetModalForm();
+            document.getElementById('editDocId').value = item.id;
+            document.getElementById('sakeName').value = item.name || '';
+            document.getElementById('sakeBrewery').value = item.brewery || '';
+            document.getElementById('sakeRegion').value = item.region || '';
+            document.getElementById('sakeType').value = item.type || '';
+            document.getElementById('sakeFeatures').value = item.features || '';
+            document.getElementById('sakeNotes').value = item.notes || '';
+            
+            if (item.flavors) {
+                currentRatings = { ...item.flavors };
+                document.querySelectorAll('.star-rating').forEach(group => {
+                    const key = group.dataset.flavor;
+                    if (currentRatings[key]) {
+                        updateStarVisuals(group, currentRatings[key]);
+                    }
+                });
+            }
+
+            isModalFavorite = item.favorites && item.favorites.includes(currentUser?.uid);
+            updateModalFavVisual();
+
+            if (item.imageUrl) {
+                labelBase64 = item.imageUrl;
+                const preview = document.getElementById('imagePreview');
+                preview.src = item.imageUrl;
+                preview.classList.remove('hidden');
+                document.getElementById('previewPlaceholderIcon').classList.add('hidden');
+            }
+
+            document.getElementById('modalTitle').innerHTML = '<span>🍶 日本酒の記録を編集</span>';
+            document.getElementById('sakeModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('sakeModal').classList.add('hidden');
+        }
+
+        function openDetailModal(item) {
+            activeDetailRecord = item;
+            document.getElementById('detailName').textContent = item.name;
+
+            const locationStr = [item.brewery, item.region].filter(Boolean).join('（') + (item.region && item.brewery ? '）' : '');
+            document.getElementById('detailBrewery').textContent = locationStr || '蔵元・地域不明';
+            
+            document.getElementById('detailType').textContent = item.type || '日本酒';
+
+            const featuresBadge = document.getElementById('detailFeatures');
+            if (item.features) {
+                featuresBadge.textContent = item.features;
+                featuresBadge.classList.remove('hidden');
+            } else {
+                featuresBadge.classList.add('hidden');
+            }
+
+            document.getElementById('detailImage').src = item.imageUrl || DEFAULT_IMAGE;
+            document.getElementById('detailNotes').textContent = item.notes || 'テイスティングメモは登録されていません。';
+            document.getElementById('detailUser').innerHTML = `<i class="fa-regular fa-user mr-1"></i> 投稿者: ${item.userId === currentUser?.uid ? 'あなた' : item.userId.substring(0,8)}`;
+
+            const isFav = item.favorites && item.favorites.includes(currentUser?.uid);
+            const favBadge = document.getElementById('detailFavBadge');
+            if (isFav) {
+                favBadge.classList.remove('hidden');
+            } else {
+                favBadge.classList.add('hidden');
+            }
+
+            // Render Flavor Bars
+            const flavorsContainer = document.getElementById('detailFlavors');
+            flavorsContainer.innerHTML = '';
+            const flavors = item.flavors || { sweetness: 3, acidity: 3, umami: 3, aroma: 3, finish: 3 };
+
+            Object.keys(flavorLabels).forEach(key => {
+                const val = flavors[key] || 3;
+                const info = flavorLabels[key];
+                const percentage = (val / 5) * 100;
+
+                const row = document.createElement('div');
+                row.className = 'space-y-1';
+                row.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-semibold text-slate-700">${info.title} <span class="text-[10px] text-slate-400 font-normal">(${info.desc})</span></span>
+                        <span class="font-bold text-amber-600">${val} / 5</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                flavorsContainer.appendChild(row);
+            });
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // --- UTILS ---
+        function copyToClipboard(text) {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+
+        // --- EVENT LISTENERS INIT ---
+        window.onload = function() {
+            initAuth();
+            setupStarRatingEvents();
+
+            // Modal Controls
+            document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+            document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
+            document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+            document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+            document.getElementById('sakeForm').addEventListener('submit', saveSakeRecord);
+
+            // Detail Modal Controls
+            document.getElementById('closeDetailBtn').addEventListener('click', closeDetailModal);
+            document.getElementById('shareLinkBtn').addEventListener('click', () => {
+                if (activeDetailRecord) {
+                    const loc = [activeDetailRecord.brewery, activeDetailRecord.region].filter(Boolean).join(' ');
+                    const feat = activeDetailRecord.features ? ` [${activeDetailRecord.features}]` : '';
+                    const shareText = `【日本酒メモ】${activeDetailRecord.name}${feat} (${loc})\n味の評価: 旨味 ${activeDetailRecord.flavors?.umami || 3}/5, 酸味 ${activeDetailRecord.flavors?.acidity || 3}/5\n#SakeLog`;
+                    copyToClipboard(shareText);
+                    showToast("日本酒のメモ情報をコピーしました！SNS等でシェアできます");
+                }
+            });
+
+            // Fav Toggle in Modal
+            document.getElementById('modalFavBtn').addEventListener('click', () => {
+                isModalFavorite = !isModalFavorite;
+                updateModalFavVisual();
+            });
+
+            // Navigation Tabs
+            const tabs = [
+                { id: 'tabAll', key: 'all' },
+                { id: 'tabMy', key: 'my' },
+                { id: 'tabFavorites', key: 'favorites' }
+            ];
+
+            tabs.forEach(tab => {
+                document.getElementById(tab.id).addEventListener('click', () => {
+                    activeTab = tab.key;
+                    tabs.forEach(t => {
+                        const el = document.getElementById(t.id);
+                        if (t.key === activeTab) {
+                            el.className = 'tab-btn active border-b-2 border-amber-600 text-amber-700 font-semibold px-6 py-3 flex items-center space-x-2 focus:outline-none';
+                        } else {
+                            el.className = 'tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold px-6 py-3 flex items-center space-x-2 focus:outline-none';
+                        }
+                    });
+                    renderSakeCards();
+                });
+            });
+
+            // Search & Sort Inputs
+            document.getElementById('searchInput').addEventListener('input', renderSakeCards);
+            document.getElementById('sortSelect').addEventListener('change', renderSakeCards);
+        };
+    </script>
+</body>
+</html>
